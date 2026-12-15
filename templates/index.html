@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Gerador Shopee | Buskar</title>
+    <link rel="stylesheet" href="../static/style.css">
+</head>
+
+<body>
+    <div class="container">
+        <h1>Conversor de Links Shopee</h1>
+        <div class="input-box"> <input type="text" id="productLink" placeholder="Cole aqui o link do produto...">
+            <button id="generateBtn">Gerar</button>
+        </div>
+        <div id="result" class="hidden">
+            <h2>Resultado</h2> <img id="productImage" class="product-img" alt="Imagem do Produto">
+            <p>
+                <strong>Nome:</strong> <span id="productName"></span>
+            </p>
+            <p>
+                <strong>Preço original:</strong> R$ <span id="originalPrice"></span>
+            </p>
+            <p>
+                <strong>Preço com desconto:</strong> R$ <span id="discountPrice"></span>
+            </p>
+            <div class="copy-box">
+                <input type="text" id="affiliateLink" readonly> <button onclick="copyAffiliate()">Copiar</button>
+            </div>
+        </div>
+        <h2>Histórico recente</h2>
+        <div id="history"></div>
+    </div>
+    <script src="../static/script.js"></script>
+</body>
+
+</html>
