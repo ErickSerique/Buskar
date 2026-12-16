@@ -211,6 +211,12 @@ class ShopeeAffiliateClient:
         self.api_url = (
             api_url if api_url is not None else os.getenv("SHOPEE_API_URL", DEFAULT_SHOPEE_API_URL)
         ).strip() or DEFAULT_SHOPEE_API_URL
+        parsed_api = urlparse(self.api_url)
+        api_host = (parsed_api.hostname or "").lower()
+        if parsed_api.scheme.lower() != "https" or not api_host.startswith("open-api.affiliate.shopee."):
+            raise ShopeeValidationError(
+                "Endpoint inválido. Use a URL oficial da API de Afiliados da Shopee."
+            )
         self.timeout = timeout
 
     def is_configured(self) -> bool:
@@ -326,6 +332,12 @@ class ShopeeAffiliateClient:
         if not short_link:
             raise ShopeeAPIError("A Shopee não retornou o link encurtado.")
         return short_link
+
+    def test_credentials(self) -> bool:
+        """Verify credentials against Shopee Affiliate API with a lightweight query."""
+        query = "query TestAuth { shopeeOfferV2(limit: 1) { nodes { offerName } } }"
+        self.call_graphql("testCredentials", query)
+        return True
 
     def get_product_offer(self, shop_id: int, item_id: int) -> dict[str, Any] | None:
         """Fetch real product metadata via productOfferV2 using integer itemId and shopId."""

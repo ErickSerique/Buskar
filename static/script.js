@@ -1,6 +1,17 @@
 const HISTORY_KEY = "shopee_history";
+const CREDS_KEY = "buskar_shopee_credentials";
 const PIN_KEY = "buskar_access_pin";
+const DEFAULT_API_URL = "https://open-api.affiliate.shopee.com.br/graphql";
 const EXPIRATION_MS = 7 * 24 * 60 * 60 * 1000;
+
+const hasServerCreds = document.body.dataset.hasServerCreds === "true";
+const requirePin = document.body.dataset.requirePin === "true";
+
+const accountBtn = document.getElementById("accountBtn");
+const accountDot = document.getElementById("accountDot");
+const accountLabel = document.getElementById("accountLabel");
+const setupNotice = document.getElementById("setupNotice");
+const setupNoticeBtn = document.getElementById("setupNoticeBtn");
 
 const productLinkInput = document.getElementById("productLink");
 const clearInputBtn = document.getElementById("clearInputBtn");
@@ -32,6 +43,17 @@ const historyCount = document.getElementById("historyCount");
 const historySearch = document.getElementById("historySearch");
 const clearHistoryBtn = document.getElementById("clearHistoryBtn");
 
+const settingsModal = document.getElementById("settingsModal");
+const closeSettingsBtn = document.getElementById("closeSettingsBtn");
+const credAppId = document.getElementById("credAppId");
+const credSecret = document.getElementById("credSecret");
+const credApiUrl = document.getElementById("credApiUrl");
+const toggleSecretBtn = document.getElementById("toggleSecretBtn");
+const settingsError = document.getElementById("settingsError");
+const settingsSuccess = document.getElementById("settingsSuccess");
+const saveCredsBtn = document.getElementById("saveCredsBtn");
+const unlinkCredsBtn = document.getElementById("unlinkCredsBtn");
+
 const pinModal = document.getElementById("pinModal");
 const pinInput = document.getElementById("pinInput");
 const pinError = document.getElementById("pinError");
@@ -48,7 +70,7 @@ function showToast(message) {
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
         toastEl.classList.add("hidden");
-    }, 2400);
+    }, 2200);
 }
 
 function showError(message) {
@@ -63,7 +85,7 @@ function clearError() {
 
 function setLoading(isLoading) {
     generateBtn.disabled = isLoading;
-    btnText.textContent = isLoading ? "Gerando link..." : "Gerar link de afiliado";
+    btnText.textContent = isLoading ? "Gerando..." : "Gerar";
     btnSpinner.classList.toggle("hidden", !isLoading);
 }
 
@@ -97,13 +119,13 @@ function formatDate(timestamp) {
 }
 
 function buildPromoMessage(item) {
-    const title = item.name || "Oferta na Shopee";
+    const title = item.name || "Oferta Shopee";
     const priceText = formatPriceRange(item);
-    const lines = [`🔥 ${title}`];
+    const lines = [title];
     if (priceText !== "Preço indisponível") {
-        lines.push(`💰 ${priceText}`);
+        lines.push(priceText);
     }
-    lines.push(`🛒 Compre aqui: ${item.affiliate_link}`);
+    lines.push(item.affiliate_link);
     return lines.join("\n");
 }
 
@@ -125,6 +147,136 @@ async function copyText(text, successMsg) {
         showToast(successMsg);
     }
 }
+
+// ======= CREDENCIAIS LOCAIS (POR USUÁRIO) =======
+
+function getSavedCredentials() {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(CREDS_KEY) || "null");
+        if (parsed && parsed.app_id && parsed.secret) {
+            return {
+                app_id: String(parsed.app_id).trim(),
+                secret: String(parsed.secret).trim(),
+                api_url: String(parsed.api_url || DEFAULT_API_URL).trim(),
+            };
+        }
+    } catch {
+        // ignore malformed storage
+    }
+    return null;
+}
+
+function updateAccountStatusUI() {
+    const userCreds = getSavedCredentials();
+    if (userCreds) {
+        accountDot.classList.add("connected");
+        accountLabel.textContent = "Conta vinculada";
+        setupNotice.classList.add("hidden");
+    } else if (hasServerCreds) {
+        accountDot.classList.add("connected");
+        accountLabel.textContent = "Conta do servidor";
+        setupNotice.classList.add("hidden");
+    } else {
+        accountDot.classList.remove("connected");
+        accountLabel.textContent = "Vincular conta";
+        setupNotice.classList.remove("hidden");
+    }
+}
+
+function openSettingsModal() {
+    const creds = getSavedCredentials();
+    credAppId.value = creds ? creds.app_id : "";
+    credSecret.value = creds ? creds.secret : "";
+    credApiUrl.value = creds ? creds.api_url : DEFAULT_API_URL;
+    credSecret.type = "password";
+    toggleSecretBtn.textContent = "Ver";
+
+    settingsError.classList.add("hidden");
+    settingsSuccess.classList.add("hidden");
+    unlinkCredsBtn.classList.toggle("hidden", !creds);
+    settingsModal.classList.remove("hidden");
+    credAppId.focus();
+}
+
+function closeSettingsModal() {
+    settingsModal.classList.add("hidden");
+}
+
+accountBtn.addEventListener("click", openSettingsModal);
+setupNoticeBtn.addEventListener("click", openSettingsModal);
+closeSettingsBtn.addEventListener("click", closeSettingsModal);
+settingsModal.addEventListener("click", (e) => {
+    if (e.target === settingsModal) closeSettingsModal();
+});
+
+toggleSecretBtn.addEventListener("click", () => {
+    const showing = credSecret.type === "text";
+    credSecret.type = showing ? "password" : "text";
+    toggleSecretBtn.textContent = showing ? "Ver" : "Ocultar";
+});
+
+saveCredsBtn.addEventListener("click", async () => {
+    settingsError.classList.add("hidden");
+    settingsSuccess.classList.add("hidden");
+
+    const appId = credAppId.value.trim();
+    const secret = credSecret.value.trim();
+    const apiUrl = credApiUrl.value.trim() || DEFAULT_API_URL;
+
+    if (!appId || !secret) {
+        settingsError.textContent = "Preencha o App ID e a Chave Secreta.";
+        settingsError.classList.remove("hidden");
+        return;
+    }
+
+    saveCredsBtn.disabled = true;
+    saveCredsBtn.textContent = "Validando...";
+
+    try {
+        const resp = await fetch("/api/test-credentials", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ app_id: appId, secret, api_url: apiUrl }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.ok) {
+            settingsError.textContent = data.error || "Não foi possível validar suas credenciais.";
+            settingsError.classList.remove("hidden");
+            return;
+        }
+
+        localStorage.setItem(
+            CREDS_KEY,
+            JSON.stringify({ app_id: appId, secret, api_url: apiUrl })
+        );
+        updateAccountStatusUI();
+        unlinkCredsBtn.classList.remove("hidden");
+        settingsSuccess.textContent = "Conta validada e salva neste navegador.";
+        settingsSuccess.classList.remove("hidden");
+        setTimeout(() => {
+            closeSettingsModal();
+            showToast("Conta Shopee vinculada.");
+        }, 700);
+    } catch {
+        settingsError.textContent = "Erro de conexão ao testar as credenciais.";
+        settingsError.classList.remove("hidden");
+    } finally {
+        saveCredsBtn.disabled = false;
+        saveCredsBtn.textContent = "Testar e salvar";
+    }
+});
+
+unlinkCredsBtn.addEventListener("click", () => {
+    localStorage.removeItem(CREDS_KEY);
+    credAppId.value = "";
+    credSecret.value = "";
+    updateAccountStatusUI();
+    unlinkCredsBtn.classList.add("hidden");
+    settingsSuccess.classList.add("hidden");
+    settingsError.classList.add("hidden");
+    closeSettingsModal();
+    showToast("Conta removida deste navegador.");
+});
 
 // ======= HISTÓRICO (LOCALSTORAGE) =======
 
@@ -162,6 +314,15 @@ function removeHistoryItem(id) {
     renderHistory();
 }
 
+function createPlaceholderThumb() {
+    const box = document.createElement("div");
+    box.className = "history-thumb";
+    box.textContent = "IMG";
+    box.style.fontSize = "0.7rem";
+    box.style.fontWeight = "700";
+    return box;
+}
+
 function renderHistory() {
     const history = loadHistory();
     const filter = (historySearch.value || "").trim().toLowerCase();
@@ -183,15 +344,15 @@ function renderHistory() {
         const empty = document.createElement("p");
         empty.className = "history-empty";
         empty.textContent = history.length
-            ? "Nenhum item encontrado para essa busca."
+            ? "Nenhum item encontrado."
             : "Nenhum link gerado nos últimos 7 dias.";
         historyList.appendChild(empty);
         return;
     }
 
     filtered.forEach((item) => {
-        const card = document.createElement("article");
-        card.className = "history-item";
+        const row = document.createElement("article");
+        row.className = "history-row";
 
         if (item.image) {
             const img = document.createElement("img");
@@ -199,18 +360,10 @@ function renderHistory() {
             img.src = item.image;
             img.alt = item.name || "Produto Shopee";
             img.loading = "lazy";
-            img.addEventListener("error", () => {
-                const fallback = document.createElement("div");
-                fallback.className = "history-thumb";
-                fallback.textContent = "🛍️";
-                img.replaceWith(fallback);
-            });
-            card.appendChild(img);
+            img.addEventListener("error", () => img.replaceWith(createPlaceholderThumb()));
+            row.appendChild(img);
         } else {
-            const fallback = document.createElement("div");
-            fallback.className = "history-thumb";
-            fallback.textContent = "🛍️";
-            card.appendChild(fallback);
+            row.appendChild(createPlaceholderThumb());
         }
 
         const body = document.createElement("div");
@@ -221,26 +374,26 @@ function renderHistory() {
         title.textContent = item.name || item.product_url || item.affiliate_link;
         body.appendChild(title);
 
-        const sub = document.createElement("div");
-        sub.className = "history-sub";
+        const meta = document.createElement("div");
+        meta.className = "history-meta";
 
         const priceSpan = document.createElement("span");
         priceSpan.className = "history-price";
         priceSpan.textContent = formatPriceRange(item);
-        sub.appendChild(priceSpan);
+        meta.appendChild(priceSpan);
 
         if (item.sub_id) {
             const tagSpan = document.createElement("span");
-            tagSpan.className = "pill pill-neutral";
+            tagSpan.className = "meta-tag";
             tagSpan.textContent = item.sub_id;
-            sub.appendChild(tagSpan);
+            meta.appendChild(tagSpan);
         }
 
         const dateSpan = document.createElement("span");
         dateSpan.textContent = formatDate(item.createdAt);
-        sub.appendChild(dateSpan);
+        meta.appendChild(dateSpan);
 
-        body.appendChild(sub);
+        body.appendChild(meta);
 
         const actions = document.createElement("div");
         actions.className = "history-actions";
@@ -249,26 +402,26 @@ function renderHistory() {
         copyBtn.type = "button";
         copyBtn.className = "btn btn-success btn-sm";
         copyBtn.textContent = "Copiar link";
-        copyBtn.addEventListener("click", () => copyText(item.affiliate_link, "Link copiado!"));
+        copyBtn.addEventListener("click", () => copyText(item.affiliate_link, "Link copiado."));
 
         const msgBtn = document.createElement("button");
         msgBtn.type = "button";
-        msgBtn.className = "btn btn-outline btn-sm";
-        msgBtn.textContent = "Copiar msg";
+        msgBtn.className = "btn btn-default btn-sm";
+        msgBtn.textContent = "Copiar texto";
         msgBtn.addEventListener("click", () =>
-            copyText(buildPromoMessage(item), "Mensagem pronta copiada!")
+            copyText(buildPromoMessage(item), "Texto copiado.")
         );
 
         const delBtn = document.createElement("button");
         delBtn.type = "button";
-        delBtn.className = "btn btn-ghost btn-sm";
+        delBtn.className = "btn btn-text-link btn-sm";
         delBtn.textContent = "Remover";
         delBtn.addEventListener("click", () => removeHistoryItem(item.id));
 
         actions.append(copyBtn, msgBtn, delBtn);
         body.appendChild(actions);
-        card.appendChild(body);
-        historyList.appendChild(card);
+        row.appendChild(body);
+        historyList.appendChild(row);
     });
 }
 
@@ -318,7 +471,7 @@ function showResult(data) {
 
     if (!data.product_found) {
         catalogNote.textContent =
-            "O link curto já está ativo para sua conta! Este item não retornou preço/foto no catálogo de ofertas da Shopee.";
+            "Link curto gerado. Este item não retornou preço ou foto no catálogo de ofertas.";
         catalogNote.classList.remove("hidden");
     } else {
         catalogNote.classList.add("hidden");
@@ -333,7 +486,7 @@ productImage.addEventListener("error", () => {
     imageFallback.classList.remove("hidden");
 });
 
-// ======= PIN OPCIONAL =======
+// ======= PIN OPCIONAL DO SERVIDOR =======
 
 function getStoredPin() {
     return localStorage.getItem(PIN_KEY) || "";
@@ -374,7 +527,7 @@ async function submitPin() {
         localStorage.setItem(PIN_KEY, pin);
         pinModal.classList.add("hidden");
         pinInput.value = "";
-        showToast("Acesso liberado!");
+        showToast("Acesso liberado.");
     } catch {
         pinError.textContent = "Erro de conexão ao verificar código.";
         pinError.classList.remove("hidden");
@@ -400,9 +553,7 @@ productLinkInput.addEventListener("input", () => {
 });
 
 productLinkInput.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-        generateBtn.click();
-    }
+    if (e.key === "Enter") generateBtn.click();
 });
 
 clearInputBtn.addEventListener("click", () => {
@@ -415,36 +566,41 @@ clearInputBtn.addEventListener("click", () => {
 pasteBtn.addEventListener("click", async () => {
     clearError();
     if (!navigator.clipboard || !navigator.clipboard.readText) {
-        showError("Seu navegador não permite colar pelo botão. Toque no campo e cole normalmente.");
+        showError("Toque no campo e cole o link manualmente.");
         productLinkInput.focus();
         return;
     }
     try {
         const text = await navigator.clipboard.readText();
         if (!text.trim()) {
-            showToast("A área de transferência está vazia.");
+            showToast("Área de transferência vazia.");
             return;
         }
         productLinkInput.value = text.trim();
         syncClearBtn();
-        showToast("Link colado!");
+        showToast("Link colado.");
     } catch {
-        showError("Permita colar ou cole manualmente no campo ao lado.");
+        showError("Permita acesso à área de transferência ou cole manualmente.");
         productLinkInput.focus();
     }
 });
 
 channelChips.addEventListener("click", (e) => {
-    const chip = e.target.closest(".chip");
+    const chip = e.target.closest(".tag-btn");
     if (!chip) return;
-    channelChips.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
-    chip.classList.add("active");
-    subIdInput.value = chip.dataset.subid || "";
+    const isAlreadyActive = chip.classList.contains("active");
+    channelChips.querySelectorAll(".tag-btn").forEach((c) => c.classList.remove("active"));
+    if (isAlreadyActive) {
+        subIdInput.value = "";
+    } else {
+        chip.classList.add("active");
+        subIdInput.value = chip.dataset.subid || "";
+    }
 });
 
 subIdInput.addEventListener("input", () => {
     const val = subIdInput.value.trim().toLowerCase();
-    channelChips.querySelectorAll(".chip").forEach((c) => {
+    channelChips.querySelectorAll(".tag-btn").forEach((c) => {
         c.classList.toggle("active", c.dataset.subid === val);
     });
 });
@@ -458,6 +614,13 @@ generateBtn.addEventListener("click", async () => {
         return;
     }
 
+    const userCreds = getSavedCredentials();
+    if (!userCreds && !hasServerCreds) {
+        openSettingsModal();
+        showToast("Vincule sua conta Shopee primeiro.");
+        return;
+    }
+
     setLoading(true);
     try {
         const headers = { "Content-Type": "application/json" };
@@ -466,13 +629,18 @@ generateBtn.addEventListener("click", async () => {
             headers["X-Access-Pin"] = pin;
         }
 
+        const body = {
+            url,
+            sub_id: subIdInput.value.trim() || null,
+        };
+        if (userCreds) {
+            body.credentials = userCreds;
+        }
+
         const resp = await fetch("/generate", {
             method: "POST",
             headers,
-            body: JSON.stringify({
-                url,
-                sub_id: subIdInput.value.trim() || null,
-            }),
+            body: JSON.stringify(body),
         });
 
         const data = await resp.json().catch(() => ({}));
@@ -509,9 +677,9 @@ generateBtn.addEventListener("click", async () => {
         showResult(record);
         saveToHistory(record);
         renderHistory();
-        showToast("Link de afiliado pronto!");
+        showToast("Link gerado.");
     } catch {
-        showError("Sem conexão com o servidor. Verifique sua internet e tente novamente.");
+        showError("Sem conexão com o servidor. Tente novamente.");
     } finally {
         setLoading(false);
     }
@@ -519,13 +687,13 @@ generateBtn.addEventListener("click", async () => {
 
 copyLinkBtn.addEventListener("click", () => {
     if (currentResult) {
-        copyText(currentResult.affiliate_link, "Link curto copiado!");
+        copyText(currentResult.affiliate_link, "Link copiado.");
     }
 });
 
 copyPostBtn.addEventListener("click", () => {
     if (currentResult) {
-        copyText(buildPromoMessage(currentResult), "Mensagem pronta copiada!");
+        copyText(buildPromoMessage(currentResult), "Texto copiado.");
     }
 });
 
@@ -534,24 +702,25 @@ historySearch.addEventListener("input", renderHistory);
 clearHistoryBtn.addEventListener("click", () => {
     if (clearHistoryBtn.dataset.armed !== "true") {
         clearHistoryBtn.dataset.armed = "true";
-        clearHistoryBtn.textContent = "Confirmar limpeza?";
+        clearHistoryBtn.textContent = "Confirmar?";
         clearTimeout(clearConfirmTimer);
         clearConfirmTimer = setTimeout(() => {
             clearHistoryBtn.dataset.armed = "false";
-            clearHistoryBtn.textContent = "Limpar tudo";
+            clearHistoryBtn.textContent = "Limpar";
         }, 3500);
         return;
     }
 
     localStorage.removeItem(HISTORY_KEY);
     clearHistoryBtn.dataset.armed = "false";
-    clearHistoryBtn.textContent = "Limpar tudo";
+    clearHistoryBtn.textContent = "Limpar";
     renderHistory();
-    showToast("Histórico apagado.");
+    showToast("Histórico limpo.");
 });
 
 // Inicialização
-if (document.body.dataset.requirePin === "true" && !getStoredPin()) {
+updateAccountStatusUI();
+if (requirePin && !getSavedCredentials() && hasServerCreds && !getStoredPin()) {
     openPinModal();
 }
 syncClearBtn();

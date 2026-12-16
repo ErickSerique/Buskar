@@ -144,6 +144,14 @@ class TestShopeeClient(unittest.TestCase):
             client.generate_short_link("https://shopee.com.br/product/1/2")
         self.assertIn("autenticação", str(ctx.exception))
 
+    def test_rejects_non_shopee_api_url(self):
+        with self.assertRaises(ShopeeValidationError):
+            ShopeeAffiliateClient(
+                app_id="12345",
+                secret="mysecret",
+                api_url="https://evil.example.com/graphql",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
