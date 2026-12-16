@@ -1,37 +1,144 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 
 <head>
     <meta charset="UTF-8">
-    <title>Gerador Shopee | Buskar</title>
-    <link rel="stylesheet" href="../static/style.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buskar — Links de Afiliado Shopee</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 
-<body>
-    <div class="container">
-        <h1>Conversor de Links Shopee</h1>
-        <div class="input-box"> <input type="text" id="productLink" placeholder="Cole aqui o link do produto...">
-            <button id="generateBtn">Gerar</button>
-        </div>
-        <div id="result" class="hidden">
-            <h2>Resultado</h2> <img id="productImage" class="product-img" alt="Imagem do Produto">
-            <p>
-                <strong>Nome:</strong> <span id="productName"></span>
-            </p>
-            <p>
-                <strong>Preço original:</strong> R$ <span id="originalPrice"></span>
-            </p>
-            <p>
-                <strong>Preço com desconto:</strong> R$ <span id="discountPrice"></span>
-            </p>
-            <div class="copy-box">
-                <input type="text" id="affiliateLink" readonly> <button onclick="copyAffiliate()">Copiar</button>
+<body data-require-pin="{{ 'true' if require_pin else 'false' }}">
+    <div class="page">
+        <header class="header">
+            <div class="brand">
+                <span class="brand-badge" aria-hidden="true">B</span>
+                <div>
+                    <h1>Buskar</h1>
+                    <p class="subtitle">Cole o link da Shopee e gere seu link curto de afiliado</p>
+                </div>
             </div>
-        </div>
-        <h2>Histórico recente</h2>
-        <div id="history"></div>
+        </header>
+
+        <main class="main">
+            <section class="card generator-card" aria-labelledby="generatorTitle">
+                <h2 id="generatorTitle" class="sr-only">Gerar link de afiliado</h2>
+
+                <label for="productLink" class="field-label">Link do produto na Shopee</label>
+                <div class="input-row">
+                    <div class="input-wrap">
+                        <input
+                            type="text"
+                            id="productLink"
+                            placeholder="Cole aqui o link ou texto compartilhado da Shopee..."
+                            autocomplete="off"
+                            inputmode="url"
+                        >
+                        <button type="button" id="clearInputBtn" class="icon-btn hidden" title="Limpar campo" aria-label="Limpar campo">×</button>
+                    </div>
+                    <button type="button" id="pasteBtn" class="btn btn-secondary">Colar</button>
+                </div>
+
+                <div class="subid-block">
+                    <div class="subid-header">
+                        <span class="subid-label">Onde vai divulgar? <span class="muted">(opcional)</span></span>
+                    </div>
+                    <div class="chip-row" id="channelChips">
+                        <button type="button" class="chip active" data-subid="">Sem etiqueta</button>
+                        <button type="button" class="chip" data-subid="whatsapp">WhatsApp</button>
+                        <button type="button" class="chip" data-subid="instagram">Instagram</button>
+                        <button type="button" class="chip" data-subid="stories">Stories</button>
+                        <button type="button" class="chip" data-subid="grupo">Grupo</button>
+                    </div>
+                    <input
+                        type="text"
+                        id="subIdInput"
+                        class="subid-input"
+                        placeholder="Ou digite uma etiqueta personalizada (ex: promo_casa)"
+                        maxlength="50"
+                        autocomplete="off"
+                    >
+                </div>
+
+                <button type="button" id="generateBtn" class="btn btn-primary btn-block">
+                    <span class="btn-text">Gerar link de afiliado</span>
+                    <span class="spinner hidden" aria-hidden="true"></span>
+                </button>
+
+                <div id="errorBanner" class="banner banner-error hidden" role="alert"></div>
+            </section>
+
+            <section id="resultCard" class="card result-card hidden" aria-live="polite">
+                <div class="result-top">
+                    <div class="thumb-wrap">
+                        <img id="productImage" class="product-img hidden" alt="Imagem do produto">
+                        <div id="imageFallback" class="image-fallback" aria-hidden="true">🛍️</div>
+                    </div>
+                    <div class="product-meta">
+                        <div class="badges-row">
+                            <span id="shopBadge" class="pill pill-neutral hidden"></span>
+                            <span id="discountBadge" class="pill pill-discount hidden"></span>
+                            <span id="commissionBadge" class="pill pill-commission hidden"></span>
+                        </div>
+                        <h2 id="productName" class="product-title"></h2>
+                        <p id="priceDisplay" class="price-display"></p>
+                        <p id="catalogNote" class="muted small hidden"></p>
+                    </div>
+                </div>
+
+                <div class="link-result-box">
+                    <label for="affiliateLink" class="field-label">Seu link curto de afiliado</label>
+                    <div class="copy-row">
+                        <input type="text" id="affiliateLink" readonly aria-label="Link curto de afiliado">
+                        <button type="button" id="copyLinkBtn" class="btn btn-success">Copiar link</button>
+                    </div>
+                </div>
+
+                <div class="result-actions">
+                    <button type="button" id="copyPostBtn" class="btn btn-outline">Copiar mensagem pronta</button>
+                    <a id="openOriginalBtn" class="btn btn-ghost" href="#" target="_blank" rel="noopener noreferrer">Abrir produto</a>
+                </div>
+            </section>
+
+            <section class="card history-card" aria-labelledby="historyTitle">
+                <div class="history-header">
+                    <div class="history-title-wrap">
+                        <h2 id="historyTitle">Histórico recente</h2>
+                        <span id="historyCount" class="pill pill-neutral">0</span>
+                    </div>
+                    <button type="button" id="clearHistoryBtn" class="btn-link danger hidden">Limpar tudo</button>
+                </div>
+
+                <input
+                    type="search"
+                    id="historySearch"
+                    class="history-search hidden"
+                    placeholder="Buscar no histórico..."
+                    aria-label="Buscar no histórico"
+                >
+
+                <div id="historyList" class="history-list"></div>
+
+                <p class="storage-note">
+                    Histórico salvo apenas neste navegador (sem banco de dados), com expiração automática após 7 dias.
+                </p>
+            </section>
+        </main>
     </div>
-    <script src="../static/script.js"></script>
+
+    <div id="pinModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
+        <div class="modal-card">
+            <h2 id="pinTitle">Acesso protegido</h2>
+            <p class="muted">Digite o código de acesso combinado para usar o Buskar.</p>
+            <input type="password" id="pinInput" placeholder="Código de acesso" autocomplete="current-password">
+            <div id="pinError" class="banner banner-error hidden" role="alert"></div>
+            <button type="button" id="pinSubmitBtn" class="btn btn-primary btn-block">Entrar</button>
+        </div>
+    </div>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
 
 </html>
