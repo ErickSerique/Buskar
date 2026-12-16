@@ -33,7 +33,7 @@ Como o histórico fica apenas no `localStorage` do navegador, você não precisa
    - `SENHA`
    - `SHOPEE_API_URL` (`https://open-api.affiliate.shopee.com.br/graphql`)
    - `ACCESS_PIN` *(recomendado quando estiver online: uma senha curta para só sua irmã usar)*
-3. Faça o deploy (o arquivo `vercel.json` já direciona as rotas para `app.py`).
+3. Faça o deploy (o Vercel detecta `app.py` com Flask automaticamente, sem precisar de `vercel.json`).
 
 ### Opção 2: Render (Free Web Service)
 1. Crie um **Web Service** conectado ao repositório.
