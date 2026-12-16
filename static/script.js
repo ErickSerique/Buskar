@@ -601,7 +601,7 @@ channelChips.addEventListener("click", (e) => {
 subIdInput.addEventListener("input", () => {
     const val = subIdInput.value.trim().toLowerCase();
     channelChips.querySelectorAll(".tag-btn").forEach((c) => {
-        c.classList.toggle("active", c.dataset.subid === val);
+        c.classList.toggle("active", (c.dataset.subid || "").toLowerCase() === val);
     });
 });
 

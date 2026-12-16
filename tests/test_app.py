@@ -15,6 +15,8 @@ class TestFlaskApp(unittest.TestCase):
         resp = self.client.get("/")
         self.assertEqual(resp.status_code, 200)
         self.assertIn(b"Buskar", resp.data)
+        self.assertIn(b'data-subid="Buskar"', resp.data)
+        self.assertIn(b'value="Buskar"', resp.data)
 
     def test_health_endpoint(self):
         resp = self.client.get("/health")
