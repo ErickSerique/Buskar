@@ -1,12 +1,40 @@
 const HISTORY_KEY = "shopee_history";
 const CREDS_KEY = "buskar_shopee_credentials";
 const PIN_KEY = "buskar_access_pin";
+const TEMPLATE_KEY = "buskar_message_template";
 const DEFAULT_API_URL = "https://open-api.affiliate.shopee.com.br/graphql";
 const EXPIRATION_MS = 7 * 24 * 60 * 60 * 1000;
+
+const DEFAULT_MESSAGE_TEMPLATE = [
+    "🛍️ {nome}",
+    "",
+    "~De: {preco_original}~",
+    "Por: {preco_novo} ✅",
+    "",
+    "🛒Compre aqui ⬇️⬇️",
+    "{link}",
+    "",
+    "✨Pegue seus cupons de desconto👇🏻",
+    "https://s.shopee.com.br/8UzIKl69iE",
+    "",
+    "*O preço e disponibilidade do produto podem variar, pois as promoções são por tempo limitado.",
+].join("\n");
+
+const SAMPLE_PREVIEW_ITEM = {
+    name: "Estojo Limpador Ultrassônico Portátil para Joias, Óculos e Pincéis de Maquiagem Multiuso",
+    price: 28.5,
+    price_min: 28.5,
+    price_max: 28.5,
+    price_before_discount: 50.0,
+    discount_rate: 43,
+    shop_name: "Loja Oficial",
+    affiliate_link: "https://s.shopee.com.br/3LTFWOZqdu",
+};
 
 const hasServerCreds = document.body.dataset.hasServerCreds === "true";
 const requirePin = document.body.dataset.requirePin === "true";
 
+const templateBtn = document.getElementById("templateBtn");
 const accountBtn = document.getElementById("accountBtn");
 const accountDot = document.getElementById("accountDot");
 const accountLabel = document.getElementById("accountLabel");
@@ -31,6 +59,7 @@ const shopBadge = document.getElementById("shopBadge");
 const discountBadge = document.getElementById("discountBadge");
 const commissionBadge = document.getElementById("commissionBadge");
 const productName = document.getElementById("productName");
+const originalPriceDisplay = document.getElementById("originalPriceDisplay");
 const priceDisplay = document.getElementById("priceDisplay");
 const catalogNote = document.getElementById("catalogNote");
 const affiliateLinkInput = document.getElementById("affiliateLink");
@@ -42,6 +71,14 @@ const historyList = document.getElementById("historyList");
 const historyCount = document.getElementById("historyCount");
 const historySearch = document.getElementById("historySearch");
 const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+
+const templateModal = document.getElementById("templateModal");
+const closeTemplateBtn = document.getElementById("closeTemplateBtn");
+const placeholderChips = document.getElementById("placeholderChips");
+const templateTextarea = document.getElementById("templateTextarea");
+const templatePreview = document.getElementById("templatePreview");
+const resetTemplateBtn = document.getElementById("resetTemplateBtn");
+const saveTemplateBtn = document.getElementById("saveTemplateBtn");
 
 const settingsModal = document.getElementById("settingsModal");
 const closeSettingsBtn = document.getElementById("closeSettingsBtn");
@@ -118,15 +155,120 @@ function formatDate(timestamp) {
     }
 }
 
-function buildPromoMessage(item) {
-    const title = item.name || "Oferta Shopee";
-    const priceText = formatPriceRange(item);
-    const lines = [title];
-    if (priceText !== "Preço indisponível") {
-        lines.push(priceText);
+function getOriginalPrice(item) {
+    if (!item) return null;
+    if (typeof item.price_before_discount === "number" && item.price_before_discount > 0) {
+        return item.price_before_discount;
     }
-    lines.push(item.affiliate_link);
-    return lines.join("\n");
+    const base = typeof item.price_min === "number" ? item.price_min : item.price;
+    if (
+        typeof item.discount_rate === "number" &&
+        item.discount_rate > 0 &&
+        item.discount_rate < 100 &&
+        typeof base === "number" &&
+        base > 0
+    ) {
+        return Math.round((base / (1 - item.discount_rate / 100)) * 100) / 100;
+    }
+    return null;
+}
+
+function getSavedTemplate() {
+    try {
+        const stored = localStorage.getItem(TEMPLATE_KEY);
+        if (stored && stored.trim()) {
+            return stored;
+        }
+    } catch {
+        // ignore storage access issues
+    }
+    return DEFAULT_MESSAGE_TEMPLATE;
+}
+
+function normalizePlaceholderKey(rawKey) {
+    return rawKey
+        .trim()
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[\s-]+/g, "_");
+}
+
+function resolvePlaceholder(key, item) {
+    const priceText = formatPriceRange(item);
+    const originalVal = formatBRL(getOriginalPrice(item));
+    const currentVal = priceText !== "Preço indisponível" ? priceText : "";
+
+    switch (key) {
+        case "nome":
+        case "produto":
+        case "titulo":
+            return { matched: true, value: item.name || "Oferta Shopee" };
+        case "preco_original":
+        case "valor_original":
+        case "preco_antigo":
+        case "valor_antigo":
+        case "de":
+            return { matched: true, value: originalVal || "" };
+        case "preco_novo":
+        case "valor_novo":
+        case "preco_atual":
+        case "valor_atual":
+        case "preco":
+        case "valor":
+        case "por":
+            return { matched: true, value: currentVal };
+        case "desconto":
+            return {
+                matched: true,
+                value:
+                    typeof item.discount_rate === "number" && item.discount_rate > 0
+                        ? `${item.discount_rate}%`
+                        : "",
+            };
+        case "link":
+        case "link_curto":
+            return { matched: true, value: item.affiliate_link || "" };
+        case "loja":
+            return { matched: true, value: item.shop_name || "" };
+        default:
+            return { matched: false, value: "" };
+    }
+}
+
+function buildPromoMessage(item, customTemplate = null) {
+    const template = customTemplate !== null ? customTemplate : getSavedTemplate();
+    const lines = template.replace(/\r\n/g, "\n").split("\n");
+    const outputLines = [];
+
+    for (const line of lines) {
+        let hadEmptyKnownToken = false;
+        let hadNonEmptyKnownToken = false;
+
+        const replaced = line.replace(/\{([^{}]+)\}|\[([^\[\]]+)\]/g, (full, braceKey, bracketKey) => {
+            const normalized = normalizePlaceholderKey(braceKey || bracketKey || "");
+            const resolved = resolvePlaceholder(normalized, item);
+            if (!resolved.matched) {
+                return full;
+            }
+            if (resolved.value) {
+                hadNonEmptyKnownToken = true;
+            } else {
+                hadEmptyKnownToken = true;
+            }
+            return resolved.value;
+        });
+
+        if (hadEmptyKnownToken && !hadNonEmptyKnownToken) {
+            continue;
+        }
+        outputLines.push(replaced);
+    }
+
+    return outputLines
+        .join("\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
 }
 
 async function copyText(text, successMsg) {
@@ -207,6 +349,68 @@ setupNoticeBtn.addEventListener("click", openSettingsModal);
 closeSettingsBtn.addEventListener("click", closeSettingsModal);
 settingsModal.addEventListener("click", (e) => {
     if (e.target === settingsModal) closeSettingsModal();
+});
+
+// ======= TEXTO BASE (LOCALSTORAGE) =======
+
+function updateTemplatePreview() {
+    const sample = currentResult || SAMPLE_PREVIEW_ITEM;
+    templatePreview.textContent = buildPromoMessage(sample, templateTextarea.value);
+}
+
+function openTemplateModal() {
+    templateTextarea.value = getSavedTemplate();
+    updateTemplatePreview();
+    templateModal.classList.remove("hidden");
+    templateTextarea.focus();
+}
+
+function closeTemplateModal() {
+    templateModal.classList.add("hidden");
+}
+
+templateBtn.addEventListener("click", openTemplateModal);
+closeTemplateBtn.addEventListener("click", closeTemplateModal);
+templateModal.addEventListener("click", (e) => {
+    if (e.target === templateModal) closeTemplateModal();
+});
+
+templateTextarea.addEventListener("input", updateTemplatePreview);
+
+placeholderChips.addEventListener("click", (e) => {
+    const chip = e.target.closest(".placeholder-chip");
+    if (!chip) return;
+    const token = chip.dataset.token || "";
+    const start = templateTextarea.selectionStart ?? templateTextarea.value.length;
+    const end = templateTextarea.selectionEnd ?? templateTextarea.value.length;
+    const text = templateTextarea.value;
+    templateTextarea.value = text.slice(0, start) + token + text.slice(end);
+    templateTextarea.focus();
+    const cursor = start + token.length;
+    templateTextarea.setSelectionRange(cursor, cursor);
+    updateTemplatePreview();
+});
+
+resetTemplateBtn.addEventListener("click", () => {
+    templateTextarea.value = DEFAULT_MESSAGE_TEMPLATE;
+    updateTemplatePreview();
+    showToast("Modelo padrão restaurado.");
+});
+
+saveTemplateBtn.addEventListener("click", () => {
+    const value = templateTextarea.value.replace(/\r\n/g, "\n").trim();
+    if (!value) {
+        showToast("O texto base não pode ficar vazio.");
+        templateTextarea.focus();
+        return;
+    }
+    if (value === DEFAULT_MESSAGE_TEMPLATE) {
+        localStorage.removeItem(TEMPLATE_KEY);
+    } else {
+        localStorage.setItem(TEMPLATE_KEY, templateTextarea.value);
+    }
+    closeTemplateModal();
+    showToast("Texto base salvo.");
 });
 
 toggleSecretBtn.addEventListener("click", () => {
@@ -467,6 +671,14 @@ function showResult(data) {
     }
 
     productName.textContent = data.name || "Link de afiliado gerado";
+    const originalPrice = data.product_found ? getOriginalPrice(data) : null;
+    if (originalPrice) {
+        originalPriceDisplay.textContent = `De: ${formatBRL(originalPrice)}`;
+        originalPriceDisplay.classList.remove("hidden");
+    } else {
+        originalPriceDisplay.textContent = "";
+        originalPriceDisplay.classList.add("hidden");
+    }
     priceDisplay.textContent = data.product_found ? formatPriceRange(data) : "";
 
     if (!data.product_found) {
@@ -662,6 +874,7 @@ generateBtn.addEventListener("click", async () => {
             price: data.price,
             price_min: data.price_min,
             price_max: data.price_max,
+            price_before_discount: data.price_before_discount,
             discount_rate: data.discount_rate,
             image: data.image,
             shop_name: data.shop_name,

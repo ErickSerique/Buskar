@@ -393,12 +393,19 @@ class ShopeeAffiliateClient:
             except ShopeeAPIError as exc:
                 logger.warning("Product lookup failed, returning short link only: %s", exc)
 
+        price_before_discount: float | None = None
+        if product:
+            base_price = product["price_min"] if product["price_min"] is not None else product["price"]
+            discount_rate = product["discount_rate"]
+            if base_price is not None and base_price > 0 and discount_rate and 0 < discount_rate < 100:
+                price_before_discount = round(base_price / (1 - discount_rate / 100), 2)
+
         return {
             "name": product["name"] if product else None,
             "price": product["price"] if product else None,
             "price_min": product["price_min"] if product else None,
             "price_max": product["price_max"] if product else None,
-            "price_before_discount": None,
+            "price_before_discount": price_before_discount,
             "discount_rate": product["discount_rate"] if product else None,
             "image": product["image"] if product else None,
             "shop_name": product["shop_name"] if product else None,

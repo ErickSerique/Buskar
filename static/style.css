@@ -73,6 +73,12 @@ body {
     color: var(--muted);
 }
 
+.topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
 .account-btn {
     display: inline-flex;
     align-items: center;
@@ -91,7 +97,8 @@ body {
     background: #f9fafb;
 }
 
-.gear-icon {
+.gear-icon,
+.btn-icon {
     color: var(--muted);
     flex-shrink: 0;
 }
@@ -451,6 +458,19 @@ input:focus {
     word-break: break-word;
 }
 
+.price-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.price-old {
+    font-size: 0.9rem;
+    color: var(--muted);
+    text-decoration: line-through;
+}
+
 .price-text {
     font-size: 1.15rem;
     font-weight: 700;
@@ -611,7 +631,74 @@ input:focus {
     padding: 20px;
     width: 100%;
     max-width: 440px;
+    max-height: 92vh;
+    overflow-y: auto;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+}
+
+.modal-wide {
+    max-width: 560px;
+}
+
+.placeholder-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.placeholder-chip {
+    border: 1px solid var(--border);
+    background: #f9fafb;
+    color: var(--text);
+    border-radius: 5px;
+    padding: 4px 8px;
+    font-size: 0.78rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    cursor: pointer;
+}
+
+.placeholder-chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: #fff5f2;
+}
+
+.template-textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 0.88rem;
+    line-height: 1.45;
+    color: var(--text);
+    resize: vertical;
+}
+
+.template-textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(238, 77, 45, 0.14);
+}
+
+.template-preview {
+    background: #f9fafb;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: 0.83rem;
+    line-height: 1.45;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 170px;
+    overflow-y: auto;
+}
+
+.modal-actions-between {
+    justify-content: space-between;
 }
 
 .modal-head {
@@ -663,6 +750,10 @@ input:focus {
 }
 
 @media (max-width: 600px) {
+    .topbar-inner {
+        flex-wrap: wrap;
+    }
+
     .container {
         margin-top: 14px;
         padding: 0 10px;

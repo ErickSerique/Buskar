@@ -17,6 +17,14 @@ class TestFlaskApp(unittest.TestCase):
         self.assertIn(b"Buskar", resp.data)
         self.assertIn(b'data-subid="Buskar"', resp.data)
         self.assertIn(b'value="Buskar"', resp.data)
+        self.assertIn(b'id="templateBtn"', resp.data)
+        self.assertIn(b'id="templateModal"', resp.data)
+        self.assertIn(b"favicon.ico", resp.data)
+
+    def test_favicon_route_handles_missing_file(self):
+        with patch("app.os.path.isfile", return_value=False):
+            resp = self.client.get("/favicon.ico")
+        self.assertEqual(resp.status_code, 204)
 
     def test_health_endpoint(self):
         resp = self.client.get("/health")

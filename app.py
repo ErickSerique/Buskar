@@ -3,7 +3,7 @@ import logging
 import os
 
 from dotenv import load_dotenv
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request, send_from_directory
 
 from shopee_client import (
     DEFAULT_SHOPEE_API_URL,
@@ -76,6 +76,13 @@ def index():
         require_pin=bool(_get_access_pin()),
         has_server_credentials=server_ready,
     )
+
+
+@app.route("/favicon.ico")
+def favicon():
+    if app.static_folder and os.path.isfile(os.path.join(app.static_folder, "favicon.ico")):
+        return send_from_directory(app.static_folder, "favicon.ico", mimetype="image/x-icon")
+    return ("", 204)
 
 
 @app.route("/health")

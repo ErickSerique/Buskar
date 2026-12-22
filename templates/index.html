@@ -5,7 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Buskar — Links Shopee</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="style.css">
+    <link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
 </head>
 
 <body
@@ -20,14 +21,24 @@
                 <span class="brand-sub">Afiliados Shopee</span>
             </div>
 
-            <button type="button" id="accountBtn" class="account-btn" title="Configurar conta Shopee">
-                <span id="accountDot" class="status-dot"></span>
-                <span id="accountLabel">Vincular conta</span>
-                <svg class="gear-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="3"></circle>
-                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-                </svg>
-            </button>
+            <div class="topbar-actions">
+                <button type="button" id="templateBtn" class="account-btn" title="Editar texto padrão de cópia">
+                    <svg class="btn-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 20h9"></path>
+                        <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                    </svg>
+                    <span>Texto base</span>
+                </button>
+
+                <button type="button" id="accountBtn" class="account-btn" title="Configurar conta Shopee">
+                    <span id="accountDot" class="status-dot"></span>
+                    <span id="accountLabel">Vincular conta</span>
+                    <svg class="gear-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                </button>
+            </div>
         </div>
     </header>
 
@@ -105,7 +116,10 @@
                         <span id="commissionBadge" class="meta-tag tag-green hidden"></span>
                     </div>
                     <h2 id="productName" class="product-name"></h2>
-                    <div id="priceDisplay" class="price-text"></div>
+                    <div class="price-row">
+                        <span id="originalPriceDisplay" class="price-old hidden"></span>
+                        <span id="priceDisplay" class="price-text"></span>
+                    </div>
                     <p id="catalogNote" class="hint hidden"></p>
                 </div>
             </div>
@@ -142,6 +156,42 @@
             <div id="historyList" class="history-list"></div>
         </section>
     </main>
+
+    <div id="templateModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="templateTitle">
+        <div class="modal-box modal-wide">
+            <div class="modal-head">
+                <h2 id="templateTitle">Texto base para divulgação</h2>
+                <button type="button" id="closeTemplateBtn" class="close-btn" aria-label="Fechar">×</button>
+            </div>
+            <p class="modal-desc">
+                Personalize a mensagem usada no botão <strong>Copiar texto</strong>. Os marcadores entre chaves (ou colchetes) são trocados pelos dados do produto.
+            </p>
+
+            <div class="placeholder-bar" id="placeholderChips">
+                <button type="button" class="placeholder-chip" data-token="{nome}">+ {nome}</button>
+                <button type="button" class="placeholder-chip" data-token="{preco_original}">+ {preco_original}</button>
+                <button type="button" class="placeholder-chip" data-token="{preco_novo}">+ {preco_novo}</button>
+                <button type="button" class="placeholder-chip" data-token="{desconto}">+ {desconto}</button>
+                <button type="button" class="placeholder-chip" data-token="{link}">+ {link}</button>
+                <button type="button" class="placeholder-chip" data-token="{loja}">+ {loja}</button>
+            </div>
+
+            <div class="field-group">
+                <label for="templateTextarea" class="label">Modelo da mensagem</label>
+                <textarea id="templateTextarea" class="template-textarea" rows="10"></textarea>
+            </div>
+
+            <div class="field-group">
+                <span class="label">Pré-visualização</span>
+                <pre id="templatePreview" class="template-preview"></pre>
+            </div>
+
+            <div class="modal-actions modal-actions-between">
+                <button type="button" id="resetTemplateBtn" class="btn btn-default">Restaurar padrão</button>
+                <button type="button" id="saveTemplateBtn" class="btn btn-primary">Salvar texto</button>
+            </div>
+        </div>
+    </div>
 
     <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
         <div class="modal-box">

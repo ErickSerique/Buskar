@@ -126,6 +126,7 @@ class TestShopeeClient(unittest.TestCase):
         self.assertEqual(result["short_link"], "https://s.shopee.com.br/abc123")
         self.assertEqual(result["name"], "2 LEG SUPLEX LISA zero transparência")
         self.assertEqual(result["price"], 42.9)
+        self.assertEqual(result["price_before_discount"], 70.33)
         self.assertEqual(result["discount_rate"], 39)
         self.assertEqual(result["sub_id"], "instagram")
         self.assertTrue(result["product_found"])
