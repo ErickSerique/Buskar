@@ -7,6 +7,7 @@ from shopee_client import (
     ShopeeAffiliateClient,
     ShopeeAPIError,
     ShopeeValidationError,
+    extract_first_word_tag,
     extract_ids_from_url,
     extract_url_from_text,
     normalize_product_url,
@@ -63,6 +64,14 @@ class TestUrlHelpers(unittest.TestCase):
         self.assertEqual(sanitize_sub_ids("whatsapp, grupo-1!"), ["whatsapp", "grupo1"])
         self.assertEqual(sanitize_sub_ids(""), [])
 
+    def test_extract_first_word_tag(self):
+        self.assertEqual(extract_first_word_tag("Kit de ferramentas"), "Kit")
+        self.assertEqual(extract_first_word_tag("Tênis Esportivo Masculino"), "Tenis")
+        self.assertEqual(extract_first_word_tag("2 LEG SUPLEX LISA"), "LEG")
+        self.assertEqual(extract_first_word_tag("[PROMOÇÃO] Fone Bluetooth"), "PROMOCAO")
+        self.assertIsNone(extract_first_word_tag("!!!"))
+        self.assertIsNone(extract_first_word_tag(""))
+
 
 class TestShopeeClient(unittest.TestCase):
     def test_build_signature_matches_spec(self):
@@ -110,7 +119,7 @@ class TestShopeeClient(unittest.TestCase):
                 }
             }
         }
-        mock_post.side_effect = [short_resp, product_resp]
+        mock_post.side_effect = [product_resp, short_resp]
 
         client = ShopeeAffiliateClient(
             app_id="12345",
@@ -130,6 +139,58 @@ class TestShopeeClient(unittest.TestCase):
         self.assertEqual(result["discount_rate"], 39)
         self.assertEqual(result["sub_id"], "instagram")
         self.assertTrue(result["product_found"])
+
+    @patch("shopee_client.requests.post")
+    def test_convert_product_url_uses_first_word_as_default_sub_id(self, mock_post):
+        product_resp = MagicMock()
+        product_resp.status_code = 200
+        product_resp.json.return_value = {
+            "data": {
+                "productOfferV2": {
+                    "nodes": [
+                        {
+                            "itemId": 20498755894,
+                            "shopId": 430046270,
+                            "productName": "Kit de ferramentas completo",
+                            "price": "89.9",
+                            "priceMin": "89.9",
+                            "priceMax": "89.9",
+                            "priceDiscountRate": 10,
+                            "imageUrl": "https://cf.shopee.com.br/file/kit.jpg",
+                            "shopName": "Loja Ferramentas",
+                            "commissionRate": "0.05",
+                            "commission": "4.5",
+                            "sales": 100,
+                            "ratingStar": "4.8",
+                            "productLink": "https://shopee.com.br/product/430046270/20498755894",
+                            "offerLink": "https://s.shopee.com.br/other",
+                        }
+                    ]
+                }
+            }
+        }
+
+        short_resp = MagicMock()
+        short_resp.status_code = 200
+        short_resp.json.return_value = {
+            "data": {"generateShortLink": {"shortLink": "https://s.shopee.com.br/kit123"}}
+        }
+
+        mock_post.side_effect = [product_resp, short_resp]
+
+        client = ShopeeAffiliateClient(
+            app_id="12345",
+            secret="mysecret",
+            api_url="https://open-api.affiliate.shopee.com.br/graphql",
+        )
+        result = client.convert_product_url(
+            "https://shopee.com.br/Kit-de-ferramentas-i.430046270.20498755894",
+            sub_id=None,
+        )
+
+        self.assertEqual(result["sub_id"], "Kit")
+        sent_payload = json.loads(mock_post.call_args_list[1].kwargs["data"].decode("utf-8"))
+        self.assertEqual(sent_payload["variables"]["subIds"], ["Kit"])
 
     @patch("shopee_client.requests.post")
     def test_invalid_signature_error_raises_clear_message(self, mock_post):

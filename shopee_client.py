@@ -4,6 +4,7 @@ import logging
 import os
 import re
 import time
+import unicodedata
 from typing import Any
 from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 
@@ -176,6 +177,24 @@ def sanitize_sub_ids(sub_id: str | None) -> list[str]:
         return []
     parts = [SUB_ID_CLEAN_RE.sub("", part.strip()) for part in sub_id.split(",")]
     return [p[:50] for p in parts if p][:5]
+
+
+def extract_first_word_tag(product_name: str | None) -> str | None:
+    """Extract a Shopee-safe Sub ID from the first word of a product name."""
+    if not product_name or not isinstance(product_name, str):
+        return None
+    normalized = (
+        unicodedata.normalize("NFD", product_name.strip())
+        .encode("ascii", "ignore")
+        .decode("ascii")
+    )
+    tokens = re.findall(r"[a-zA-Z0-9_]+", normalized)
+    if not tokens:
+        return None
+    for token in tokens:
+        if any(ch.isalpha() for ch in token):
+            return token[:50]
+    return tokens[0][:50]
 
 
 def _to_float(value: Any) -> float | None:
@@ -384,14 +403,19 @@ class ShopeeAffiliateClient:
         clean_url = normalize_product_url(resolved_url, shop_id, item_id)
         sub_ids = sanitize_sub_ids(sub_id)
 
-        short_link = self.generate_short_link(clean_url, sub_ids=sub_ids)
-
         product: dict[str, Any] | None = None
         if shop_id is not None and item_id is not None:
             try:
                 product = self.get_product_offer(shop_id, item_id)
             except ShopeeAPIError as exc:
                 logger.warning("Product lookup failed, returning short link only: %s", exc)
+
+        if not sub_ids and product and product.get("name"):
+            auto_tag = extract_first_word_tag(product["name"])
+            if auto_tag:
+                sub_ids = [auto_tag]
+
+        short_link = self.generate_short_link(clean_url, sub_ids=sub_ids)
 
         price_before_discount: float | None = None
         if product:

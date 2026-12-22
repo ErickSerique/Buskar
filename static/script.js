@@ -53,6 +53,7 @@ const resultCard = document.getElementById("resultCard");
 const productImage = document.getElementById("productImage");
 const imageFallback = document.getElementById("imageFallback");
 const shopBadge = document.getElementById("shopBadge");
+const subIdBadge = document.getElementById("subIdBadge");
 const discountBadge = document.getElementById("discountBadge");
 const commissionBadge = document.getElementById("commissionBadge");
 const productName = document.getElementById("productName");
@@ -732,6 +733,13 @@ function showResult(data) {
         shopBadge.classList.add("hidden");
     }
 
+    if (data.sub_id) {
+        subIdBadge.textContent = `Tag: ${data.sub_id}`;
+        subIdBadge.classList.remove("hidden");
+    } else {
+        subIdBadge.classList.add("hidden");
+    }
+
     if (typeof data.discount_rate === "number" && data.discount_rate > 0) {
         discountBadge.textContent = `-${data.discount_rate}%`;
         discountBadge.classList.remove("hidden");
@@ -971,6 +979,8 @@ generateBtn.addEventListener("click", async () => {
         showResult(record);
         saveToHistory(record);
         renderHistory();
+        productLinkInput.value = "";
+        syncClearBtn();
         showToast("Link gerado.");
     } catch {
         showError("Sem conexão com o servidor. Tente novamente.");

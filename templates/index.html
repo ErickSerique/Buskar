@@ -77,7 +77,7 @@
                 <div class="tag-row">
                     <span class="label-inline">Tag (opcional):</span>
                     <div class="tag-buttons" id="channelChips">
-                        <button type="button" class="tag-btn active" data-subid="Buskar">Buskar</button>
+                        <button type="button" class="tag-btn" data-subid="Buskar">Buskar</button>
                         <button type="button" class="tag-btn" data-subid="whatsapp">WhatsApp</button>
                         <button type="button" class="tag-btn" data-subid="instagram">Instagram</button>
                     </div>
@@ -85,13 +85,12 @@
                         type="text"
                         id="subIdInput"
                         class="tag-input"
-                        value="Buskar"
-                        placeholder="Personalizada (ex: venda)"
+                        placeholder="Automático (1ª palavra do produto)"
                         maxlength="50"
                         autocomplete="off"
                     >
                 </div>
-                <p class="hint">Enviada para a Shopee como Sub ID para identificar a origem da venda nos relatórios.</p>
+                <p class="hint">Se ficar vazio, usa a 1ª palavra do produto como Sub ID na Shopee.</p>
             </div>
 
             <div id="errorBanner" class="alert alert-error hidden" role="alert"></div>
@@ -113,6 +112,7 @@
                 <div class="result-info">
                     <div class="meta-tags">
                         <span id="shopBadge" class="meta-tag hidden"></span>
+                        <span id="subIdBadge" class="meta-tag hidden"></span>
                         <span id="discountBadge" class="meta-tag tag-red hidden"></span>
                         <span id="commissionBadge" class="meta-tag tag-green hidden"></span>
                     </div>
