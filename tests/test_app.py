@@ -19,6 +19,7 @@ class TestFlaskApp(unittest.TestCase):
         self.assertIn(b'value="Buskar"', resp.data)
         self.assertIn(b'id="templateBtn"', resp.data)
         self.assertIn(b'id="templateModal"', resp.data)
+        self.assertIn(b'id="resultMessagePreview"', resp.data)
         self.assertIn(b"favicon.ico", resp.data)
 
     def test_favicon_route_handles_missing_file(self):

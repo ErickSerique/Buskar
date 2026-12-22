@@ -134,6 +134,11 @@
                     <a id="openOriginalBtn" class="btn btn-text-link" href="#" target="_blank" rel="noopener noreferrer">Abrir</a>
                 </div>
             </div>
+
+            <div class="message-preview-section">
+                <span class="label">Mensagem formatada</span>
+                <div id="resultMessagePreview" class="template-preview"></div>
+            </div>
         </section>
 
         <section class="panel" aria-labelledby="historyTitle">
@@ -165,7 +170,7 @@
                 <button type="button" id="closeTemplateBtn" class="close-btn" aria-label="Fechar">×</button>
             </div>
             <p class="modal-desc">
-                Personalize a mensagem usada no botão <strong>Copiar texto</strong>. Os marcadores entre chaves (ou colchetes) são trocados pelos dados do produto.
+                Personalize a mensagem usada no botão <strong>Copiar texto</strong>. Os marcadores entre chaves (ou colchetes) são trocados pelos dados do produto e o modelo fica salvo no navegador.
             </p>
 
             <div class="placeholder-bar" id="placeholderChips">
@@ -176,6 +181,7 @@
                 <button type="button" class="placeholder-chip" data-token="{link}">+ {link}</button>
                 <button type="button" class="placeholder-chip" data-token="{loja}">+ {loja}</button>
             </div>
+            <p class="hint format-hint">Formatação: *negrito* (ou **negrito**), ~riscado~ e _itálico_.</p>
 
             <div class="field-group">
                 <label for="templateTextarea" class="label">Modelo da mensagem</label>
@@ -184,7 +190,7 @@
 
             <div class="field-group">
                 <span class="label">Pré-visualização</span>
-                <pre id="templatePreview" class="template-preview"></pre>
+                <div id="templatePreview" class="template-preview"></div>
             </div>
 
             <div class="modal-actions modal-actions-between">

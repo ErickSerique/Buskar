@@ -688,13 +688,56 @@ input:focus {
     border-radius: 6px;
     padding: 10px 12px;
     font-family: inherit;
-    font-size: 0.83rem;
-    line-height: 1.45;
+    font-size: 0.85rem;
+    line-height: 1.5;
     color: var(--text);
     white-space: pre-wrap;
     word-break: break-word;
-    max-height: 170px;
+    max-height: 220px;
     overflow-y: auto;
+}
+
+.template-preview del {
+    color: var(--muted);
+    text-decoration: line-through;
+}
+
+.template-preview a {
+    color: #2563eb;
+    text-decoration: underline;
+}
+
+.format-hint {
+    margin-top: -6px;
+    margin-bottom: 10px;
+}
+
+.message-preview-section {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-soft);
+}
+
+.history-msg-details {
+    margin-top: 8px;
+}
+
+.history-msg-details summary {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+}
+
+.history-msg-details summary:hover {
+    color: var(--text);
+}
+
+.history-msg-details .template-preview {
+    margin-top: 6px;
+    font-size: 0.82rem;
+    max-height: 160px;
 }
 
 .modal-actions-between {

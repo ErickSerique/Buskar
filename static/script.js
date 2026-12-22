@@ -6,18 +6,15 @@ const DEFAULT_API_URL = "https://open-api.affiliate.shopee.com.br/graphql";
 const EXPIRATION_MS = 7 * 24 * 60 * 60 * 1000;
 
 const DEFAULT_MESSAGE_TEMPLATE = [
-    "🛍️ {nome}",
+    "🛍️ *{nome}*",
     "",
     "~De: {preco_original}~",
-    "Por: {preco_novo} ✅",
+    "*Por: {preco_novo}* ✅",
     "",
-    "🛒Compre aqui ⬇️⬇️",
+    "🛒 Compre aqui ⬇️⬇️",
     "{link}",
     "",
-    "✨Pegue seus cupons de desconto👇🏻",
-    "https://s.shopee.com.br/8UzIKl69iE",
-    "",
-    "*O preço e disponibilidade do produto podem variar, pois as promoções são por tempo limitado.",
+    "_O preço e disponibilidade do produto podem variar, pois as promoções são por tempo limitado._",
 ].join("\n");
 
 const SAMPLE_PREVIEW_ITEM = {
@@ -66,6 +63,7 @@ const affiliateLinkInput = document.getElementById("affiliateLink");
 const copyLinkBtn = document.getElementById("copyLinkBtn");
 const copyPostBtn = document.getElementById("copyPostBtn");
 const openOriginalBtn = document.getElementById("openOriginalBtn");
+const resultMessagePreview = document.getElementById("resultMessagePreview");
 
 const historyList = document.getElementById("historyList");
 const historyCount = document.getElementById("historyCount");
@@ -271,6 +269,70 @@ function buildPromoMessage(item, customTemplate = null) {
         .trim();
 }
 
+const INLINE_MARKDOWN_PATTERN =
+    /(https?:\/\/[^\s<>]+)|\*\*([^*\n]+?)\*\*|\*([^*\s][^*\n]*?[^*\s]|[^*\s])\*|~~([^~\n]+?)~~|~([^~\s][^~\n]*?[^~\s]|[^~\s])~|(^|[^\p{L}\p{N}_])_([^_\s][^_\n]*?[^_\s]|[^_\s])_(?=[^\p{L}\p{N}_]|$)/;
+
+function appendFormattedInline(parent, text, depth = 0) {
+    if (depth > 4) {
+        parent.appendChild(document.createTextNode(text));
+        return;
+    }
+
+    const regex = new RegExp(INLINE_MARKDOWN_PATTERN.source, "gu");
+    let lastIndex = 0;
+
+    let match;
+    while ((match = regex.exec(text)) !== null) {
+        if (match.index > lastIndex) {
+            parent.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+        }
+
+        if (match[1]) {
+            const url = match[1];
+            const anchor = document.createElement("a");
+            anchor.href = url;
+            anchor.target = "_blank";
+            anchor.rel = "noopener noreferrer";
+            anchor.textContent = url;
+            parent.appendChild(anchor);
+        } else if (match[2] || match[3]) {
+            const strong = document.createElement("strong");
+            appendFormattedInline(strong, match[2] || match[3], depth + 1);
+            parent.appendChild(strong);
+        } else if (match[4] || match[5]) {
+            const del = document.createElement("del");
+            appendFormattedInline(del, match[4] || match[5], depth + 1);
+            parent.appendChild(del);
+        } else if (match[7]) {
+            if (match[6]) {
+                parent.appendChild(document.createTextNode(match[6]));
+            }
+            const em = document.createElement("em");
+            appendFormattedInline(em, match[7], depth + 1);
+            parent.appendChild(em);
+        }
+
+        lastIndex = regex.lastIndex;
+    }
+
+    if (lastIndex < text.length) {
+        parent.appendChild(document.createTextNode(text.slice(lastIndex)));
+    }
+}
+
+function renderFormattedMessage(container, text) {
+    container.replaceChildren();
+    const lines = String(text || "").replace(/\r\n/g, "\n").split("\n");
+    lines.forEach((line, index) => {
+        if (index > 0) {
+            container.appendChild(document.createElement("br"));
+        }
+        if (line) {
+            appendFormattedInline(container, line);
+        }
+    });
+}
+
 async function copyText(text, successMsg) {
     if (!text) return;
     try {
@@ -355,7 +417,7 @@ settingsModal.addEventListener("click", (e) => {
 
 function updateTemplatePreview() {
     const sample = currentResult || SAMPLE_PREVIEW_ITEM;
-    templatePreview.textContent = buildPromoMessage(sample, templateTextarea.value);
+    renderFormattedMessage(templatePreview, buildPromoMessage(sample, templateTextarea.value));
 }
 
 function openTemplateModal() {
@@ -409,6 +471,10 @@ saveTemplateBtn.addEventListener("click", () => {
     } else {
         localStorage.setItem(TEMPLATE_KEY, templateTextarea.value);
     }
+    if (currentResult) {
+        renderFormattedMessage(resultMessagePreview, buildPromoMessage(currentResult));
+    }
+    renderHistory();
     closeTemplateModal();
     showToast("Texto base salvo.");
 });
@@ -554,7 +620,7 @@ function renderHistory() {
         return;
     }
 
-    filtered.forEach((item) => {
+    filtered.forEach((item, index) => {
         const row = document.createElement("article");
         row.className = "history-row";
 
@@ -624,6 +690,20 @@ function renderHistory() {
 
         actions.append(copyBtn, msgBtn, delBtn);
         body.appendChild(actions);
+
+        const msgDetails = document.createElement("details");
+        msgDetails.className = "history-msg-details";
+        if (index === 0) {
+            msgDetails.open = true;
+        }
+        const msgSummary = document.createElement("summary");
+        msgSummary.textContent = "Mensagem formatada";
+        const msgBox = document.createElement("div");
+        msgBox.className = "template-preview";
+        renderFormattedMessage(msgBox, buildPromoMessage(item));
+        msgDetails.append(msgSummary, msgBox);
+        body.appendChild(msgDetails);
+
         row.appendChild(body);
         historyList.appendChild(row);
     });
@@ -691,6 +771,7 @@ function showResult(data) {
 
     affiliateLinkInput.value = data.affiliate_link || "";
     openOriginalBtn.href = data.product_url || data.affiliate_link || "#";
+    renderFormattedMessage(resultMessagePreview, buildPromoMessage(data));
 }
 
 productImage.addEventListener("error", () => {
